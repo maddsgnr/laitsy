@@ -213,7 +213,7 @@ const DD=[["lim","Звезда"],["heart","Сердце"],["flower","Цвето�
 const codeOf=v=>{const m=String(v||"").match(/d-[0-9a-z.\-~]+/i);return m?m[0].split("~")[0]:""};
 let openC=-1;
 function rColls(){const L=CAT.colls;
-  $("#main").innerHTML=`<div class="card"><h2>Коллекции и дропы</h2><p class="hint">Дизайн для карточки собирается в конструкторе на сайте. Там нажми «Скопировать ссылку на дизайн» и вставь ссылку сюда в поле «Дизайн».</p><div id="cl"></div>
+  $("#main").innerHTML=`<div class="card"><h2>Коллекции и дропы</h2><p class="hint">Пока у коллекции стоит «Coming soon», на сайте видна пустая карточка с крутящимся кружком: в нём текст и значок из полей ниже. Сними галочку, когда выпускаешь дроп. Дизайн для карточки собирается в конструкторе на сайте. Там нажми «Скопировать ссылку на дизайн» и вставь ссылку сюда в поле «Дизайн».</p><div id="cl"></div>
    <div class="row" style="margin-top:8px"><button class="yel" id="addC">+ Новая коллекция</button></div></div>`;
   const row=(c,j)=>`<div class="coll${openC===j?" open":""}${c.hidden?" off":""}" style="${c.hidden?"opacity:.5":""}"><div class="hd"><b>${esc(c.t||"Без названия")}</b>${c.soon?`<span class="badge">скоро</span>`:""}<span class="hint" style="margin:0">${c.perm?"постоянная":"дроп"}</span>
      <button class="sm" data-cu="${j}" ${j?"":"disabled"} aria-label="Выше">↑</button><button class="sm" data-cd="${j}" ${j<L.length-1?"":"disabled"} aria-label="Ниже">↓</button><button class="sm" data-co="${j}">${openC===j?"Свернуть":"Изменить"}</button></div>
@@ -222,7 +222,7 @@ function rColls(){const L=CAT.colls;
       <div><label class="f">Цвет карточки</label><select data-k="cls">${CLS.map(x=>`<option value="${x[0]}"${(c.cls||"")===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select></div>
       <div><label class="f">Текст на круглой наклейке</label><input type="text" data-k="tag" value="${esc(c.tag)}" maxlength="30" placeholder="пусто, если наклейка не нужна"></div>
       <div><label class="f">Значок в наклейке</label><select data-k="dd">${DD.map(x=>`<option value="${x[0]}"${(c.dd||"lim")===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select></div>
-      <div><label class="f">Coming soon</label><input type="text" data-k="soon" value="${esc(c.soon)}" maxlength="30" placeholder="например «в феврале». Пусто = открыт"></div>
+      <div><label class="f">Coming soon</label><label class="tog" style="margin-top:8px"><input type="checkbox" data-k="soon"${c.soon?" checked":""}> скрыть дроп, показать только крутящийся кружок</label></div>
       <div><label class="f">Дизайн на обложке</label><input type="text" data-k="code" value="${esc(c.code)}" placeholder="ссылка на дизайн или код d-…"></div></div>
       <p class="hint">${c.code?`<a href="./#${esc(c.code)}" target="_blank" rel="noopener">Посмотреть этот дизайн на сайте</a>`:"Без дизайна карточка не покажется на сайте."}</p>
       <label class="f">Сет (необязательно)</label><p class="hint" style="margin-top:0">Если добавить сюда дизайны, карточка будет открывать окно сета со скидкой.</p><div id="setL"></div><button class="sm" id="setAdd" style="margin-top:6px">+ Дизайн в сет</button>
@@ -233,7 +233,7 @@ function rColls(){const L=CAT.colls;
     document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const j=+b.dataset.cd;[L[j+1],L[j]]=[L[j],L[j+1]];if(openC===j)openC++;else if(openC===j+1)openC--;mark();rl()});
     if(openC<0||!L[openC])return;const c=L[openC];
     document.querySelectorAll(".coll.open [data-k]").forEach(i=>{const k=i.dataset.k;const ev=i.type==="checkbox"||i.tagName==="SELECT"?"onchange":"oninput";i[ev]=()=>{
-      if(k==="hidden")c.hidden=i.checked;else if(k==="perm")c.perm=!!i.value;else if(k==="code"){const v=codeOf(i.value);c.code=v;if(i.value&&!v){i.style.borderColor="var(--red)";return}i.style.borderColor=""}else c[k]=i.value;mark();if(i.tagName==="SELECT"||k==="hidden"||k==="soon")rl()}});
+      if(k==="hidden")c.hidden=i.checked;else if(k==="soon")c.soon=i.checked?1:0;else if(k==="perm")c.perm=!!i.value;else if(k==="code"){const v=codeOf(i.value);c.code=v;if(i.value&&!v){i.style.borderColor="var(--red)";return}i.style.borderColor=""}else c[k]=i.value;mark();if(i.tagName==="SELECT"||k==="hidden"||k==="soon")rl()}});
     const rs=()=>{c.set=c.set||[];$("#setL").innerHTML=c.set.map((q,n)=>`<div class="setit"><input type="text" data-qn="${n}" value="${esc(q.name)}" placeholder="Название"><input type="text" data-qc="${n}" value="${esc(q.code)}" placeholder="ссылка на дизайн"><button class="sm" data-qx="${n}">×</button></div>`).join("");
       document.querySelectorAll("[data-qn]").forEach(i=>i.oninput=()=>{c.set[+i.dataset.qn].name=i.value;mark()});
       document.querySelectorAll("[data-qc]").forEach(i=>i.oninput=()=>{const v=codeOf(i.value);c.set[+i.dataset.qc].code=v;i.style.borderColor=i.value&&!v?"var(--red)":"";mark()});
