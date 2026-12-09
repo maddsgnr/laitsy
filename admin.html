@@ -140,27 +140,30 @@ function rPalette(){const P=CAT.palette;
 function shapeSvg(o){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of o){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const w=x1-x0,h=y1-y0,m=Math.max(w,h)*.08;
   return `<svg viewBox="${x0-m} ${-y1-m} ${w+2*m} ${h+2*m}"><path d="M${o.map(q=>q[0].toFixed(1)+" "+(-q[1]).toFixed(1)).join("L")}Z" fill="#E4472B" stroke="#1F1A17" stroke-width="${Math.max(w,h)/90}"/><rect x="-6.5" y="-9" width="13" height="18" rx="3" fill="#FFFBF4" stroke="#1F1A17" stroke-width="${Math.max(w,h)/150}"/></svg>`}
 let svgDraft=null;
-function rShapes(){const B=CAT.builtin.shapes||[],H=new Set(CAT.hideShapes);
+const SG=[["simple","Простые"],["flower","Цветы"],["vint","Винтаж"],["fig","Фигурки"]];const sgSel=(attr,v)=>`<select ${attr} style="width:auto">${SG.map(g=>`<option value="${g[0]}"${v===g[0]?" selected":""}>${g[1]}</option>`).join("")}</select>`;
+function rShapes(){const B=CAT.builtin.shapes||[],H=new Set(CAT.hideShapes);CAT.shapeGroups=CAT.shapeGroups||{};
   $("#main").innerHTML=`<div class="card"><h2>Новая форма из SVG</h2><p class="hint">Нарисуй силуэт в Illustrator или Figma одной залитой фигурой и экспортируй в SVG. Если в файле несколько фигур, возьмётся самая большая. Отверстие под выключатель сайт ставит сам по центру, маленькие формы сам увеличит.</p>
    <div class="drop" id="dz">Нажми, чтобы выбрать SVG</div><input type="file" id="fi" accept=".svg,image/svg+xml" hidden>
    <div id="sp"></div></div>
    <div class="card"><h2>Мои формы</h2><div id="my"></div></div>
-   <div class="card"><h2>Встроенные формы</h2><p class="hint">Сними галочку, чтобы форма пропала из конструктора. Старые заказы с ней всё равно откроются.</p>${B.map(s=>`<div class="item${H.has(s[0])?" off":""}"><div class="grow">${esc(s[1])}</div><label class="tog"><input type="checkbox" data-bs="${esc(s[0])}"${H.has(s[0])?"":" checked"}> на сайте</label></div>`).join("")}</div>`;
+   <div class="card"><h2>Встроенные формы</h2><p class="hint">Группа решает, на какой вкладке форма лежит в конструкторе. Сними галочку, чтобы форма пропала совсем. Старые заказы с ней всё равно откроются.</p>${B.map(s=>`<div class="item${H.has(s[0])?" off":""}"><div class="grow">${esc(s[1])}</div>${sgSel(`data-bg="${esc(s[0])}"`,CAT.shapeGroups[s[0]]||s[2]||"simple")}<label class="tog"><input type="checkbox" data-bs="${esc(s[0])}"${H.has(s[0])?"":" checked"}> на сайте</label></div>`).join("")}</div>`;
   $("#dz").onclick=()=>$("#fi").click();
   $("#fi").onchange=async()=>{const f=$("#fi").files[0];if(!f)return;try{svgDraft={pts:await svgToPts(await f.text()),name:f.name.replace(/\.svg$/i,"")};drawDraft()}catch(e){toast(e.message)}$("#fi").value=""};
   const drawDraft=()=>{if(!svgDraft){$("#sp").innerHTML="";return}
     $("#sp").innerHTML=`<div class="prev"><div class="thumb" style="width:160px;height:160px">${shapeSvg(fit(svgDraft.pts,140))}</div><div class="grow" style="flex:1;min-width:200px">
       <label class="f">Название</label><input type="text" id="sn" maxlength="40" value="${esc(svgDraft.name)}">
-      <label class="f">Размер по большей стороне, мм</label><input type="number" id="ss" min="80" max="220" value="140">
+      <label class="f">Группа</label>${sgSel('id="sgr"',"simple")}<label class="f">Размер по большей стороне, мм</label><input type="number" id="ss" min="80" max="220" value="140">
       <label class="tog" style="margin-top:10px"><input type="checkbox" id="sf"> отразить зеркально</label>
       <div class="row" style="margin-top:12px"><button class="main" id="sAdd">Добавить форму</button><button id="sCan">Отмена</button></div></div></div>
       <p class="hint">Красным показана форма, белым прорезь под рычажок в натуральную величину.</p>`;
     $("#sf").onchange=()=>{svgDraft.pts=svgDraft.pts.map(q=>[-q[0],q[1]]).reverse();drawDraft()};
     $("#sCan").onclick=()=>{svgDraft=null;drawDraft()};
     $("#sAdd").onclick=()=>{const n=Math.max(0,...CAT.shapes.map(x=>+x.id.slice(1)||0))+1;const size=Math.min(220,Math.max(80,+$("#ss").value||140));
-      CAT.shapes.push({id:"c"+n,t:$("#sn").value.trim()||"Форма",b:0,o:fit(svgDraft.pts,size).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)])});svgDraft=null;mark();rShapes();toast("Форма добавлена. Не забудь сохранить")}};drawDraft();
-  $("#my").innerHTML=CAT.shapes.length?CAT.shapes.map((s,j)=>`<div class="item${H.has(s.id)?" off":""}"><div class="thumb">${shapeSvg(s.o)}</div><div class="grow"><input type="text" data-sn="${j}" value="${esc(s.t)}" maxlength="40"></div><label class="tog"><input type="checkbox" data-bs="${esc(s.id)}"${H.has(s.id)?"":" checked"}> на сайте</label></div>`).join(""):`<p class="hint">Пока нет. Загрузи первую форму выше.</p>`;
+      CAT.shapes.push({id:"c"+n,t:$("#sn").value.trim()||"Форма",group:$("#sgr").value,b:0,o:fit(svgDraft.pts,size).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)])});svgDraft=null;mark();rShapes();toast("Форма добавлена. Не забудь сохранить")}};drawDraft();
+  $("#my").innerHTML=CAT.shapes.length?CAT.shapes.map((s,j)=>`<div class="item${H.has(s.id)?" off":""}"><div class="thumb">${shapeSvg(s.o)}</div><div class="grow"><input type="text" data-sn="${j}" value="${esc(s.t)}" maxlength="40"></div>${sgSel(`data-sg="${j}"`,s.group||"simple")}<label class="tog"><input type="checkbox" data-bs="${esc(s.id)}"${H.has(s.id)?"":" checked"}> на сайте</label></div>`).join(""):`<p class="hint">Пока нет. Загрузи первую форму выше.</p>`;
   document.querySelectorAll("[data-sn]").forEach(i=>i.oninput=()=>{CAT.shapes[+i.dataset.sn].t=i.value;mark()});
+  document.querySelectorAll("[data-sg]").forEach(i=>i.onchange=()=>{CAT.shapes[+i.dataset.sg].group=i.value;mark()});
+  document.querySelectorAll("[data-bg]").forEach(i=>i.onchange=()=>{CAT.shapeGroups[i.dataset.bg]=i.value;mark()});
   document.querySelectorAll("[data-bs]").forEach(i=>i.onchange=()=>{const id=i.dataset.bs;CAT.hideShapes=CAT.hideShapes.filter(x=>x!==id);if(!i.checked)CAT.hideShapes.push(id);mark();rShapes()})}
 function fit(pts,size){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const k=size/Math.max(x1-x0,y1-y0),cx=(x0+x1)/2,cy=(y0+y1)/2;return pts.map(([x,y])=>[(x-cx)*k,(y-cy)*k])}
 async function svgToPts(txt){const doc=new DOMParser().parseFromString(txt,"image/svg+xml");const root=doc.documentElement;if(!root||root.nodeName.toLowerCase()!=="svg")throw new Error("Это не SVG-файл");
