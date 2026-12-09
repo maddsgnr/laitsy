@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Лайтсы · админка</title>
+<style>
+:root{--bg:#FBF1E1;--card:#FFFBF4;--ink:#1F1A17;--soft:#6d625a;--red:#E4472B;--yel:#FFC72C;--line:#1F1A17;--bd:1.5px solid var(--line)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 16px;border-bottom:var(--bd);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;color:var(--red);letter-spacing:-.02em}
+header .st{font-size:13px;color:var(--soft);flex:1;min-width:140px}
+button,.btn{font:inherit;font-weight:600;border:var(--bd);border-radius:99px;background:var(--card);color:var(--ink);padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.main{background:var(--red);color:#fff}
+button.yel{background:var(--yel)}
+button.sm{padding:5px 11px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 0}
+nav button{white-space:nowrap}
+nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:var(--bd);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:19px}
+.hint{color:var(--soft);font-size:14px;margin:4px 0 12px}
+label.f{display:block;margin:10px 0 4px;font-size:14px;font-weight:600}
+input[type=text],input[type=number],input[type=password],select,textarea{font:inherit;width:100%;padding:9px 12px;border:var(--bd);border-radius:12px;background:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #cdbfae}
+.item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}
+.item.off{opacity:.45}
+input[type=color]{width:44px;height:40px;border:var(--bd);border-radius:12px;padding:2px;background:#fff}
+.sw{width:40px;height:40px;border-radius:12px;border:var(--bd);flex:none}
+.thumb{width:64px;height:64px;border:var(--bd);border-radius:14px;background:#fff;flex:none;display:grid;place-items:center;overflow:hidden}
+.thumb svg,.thumb canvas,.thumb img{width:100%;height:100%;display:block}
+.tog{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.tog input{width:20px;height:20px}
+.drop{border:2px dashed var(--ink);border-radius:16px;padding:18px;text-align:center;background:#fff;cursor:pointer}
+.prev{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.prev canvas,.prev svg{border:var(--bd);border-radius:14px;background:#fff}
+.coll{border:var(--bd);border-radius:16px;padding:12px;margin-bottom:10px;background:#fff}
+.coll .hd{display:flex;gap:8px;align-items:center}
+.coll .hd b{flex:1}
+.coll .body{display:none;margin-top:8px}
+.coll.open .body{display:block}
+.setit{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:50;max-width:90vw}
+#toast.show{transform:translateX(-50%)}
+.login{max-width:520px;margin:40px auto}
+ol{padding-left:20px}ol li{margin:6px 0}
+.badge{font-size:12px;background:var(--yel);border:var(--bd);border-radius:99px;padding:1px 8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const REPO=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);const seg=location.pathname.split("/").filter(Boolean)[0];return m&&seg&&!/\.html$/.test(seg)?{o:m[1],r:seg}:{o:"maddsgnr",r:"laitsy"}})();
+const API="https://api.github.com/repos/"+REPO.o+"/"+REPO.r+"/contents/";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3200)}
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+const b64dec=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,""))));
+let TOKEN="";try{TOKEN=localStorage.getItem("laitsyGhToken")||""}catch(e){}
+let CAT=null,SHA=null,dirty=false,tab="prices",pending={};
+
+async function gh(path,opt={}){const r=await fetch(API+path,Object.assign({},opt,{headers:Object.assign({"Authorization":"Bearer "+TOKEN,"Accept":"application/vnd.github+json"},opt.headers||{})}));if(!r.ok){const t=await r.text().catch(()=>"");const e=new Error(r.status+" "+t.slice(0,160));e.status=r.status;throw e}return r.json()}
+
+async function loadCat(){const j=await gh("catalog.js?ref=main&t="+Date.now());SHA=j.sha;const txt=b64dec(j.content);const a=txt.indexOf("{"),b=txt.lastIndexOf("}");CAT=JSON.parse(txt.slice(a,b+1));
+  CAT.prices=CAT.prices||{};CAT.palette=CAT.palette||[];CAT.shapes=CAT.shapes||[];CAT.patterns=CAT.patterns||[];CAT.colls=CAT.colls||[];CAT.hideShapes=CAT.hideShapes||[];CAT.hidePats=CAT.hidePats||[];CAT.builtin=CAT.builtin||{shapes:[],pats:[]};dirty=false;pending={}}
+
+function mark(){dirty=true;const s=$("#saveSt");if(s)s.textContent="Есть несохранённые изменения";const b=$("#saveBtn");if(b)b.disabled=false}
+
+async function save(){const btn=$("#saveBtn");btn.disabled=true;btn.textContent="Сохраняю…";
+  try{
+    for(const id of Object.keys(pending)){const p=CAT.patterns.find(x=>x.id===id);if(!p)continue;const path="uploads/"+id+"-"+Date.now().toString(36)+".png";
+      await gh(path,{method:"PUT",body:JSON.stringify({message:"Рисунок "+p.name,content:pending[id].split(",")[1]})});p.img=path;delete pending[id]}
+    const body="window.LAITSY_CATALOG="+JSON.stringify(CAT,null,1).replace(/</g,"\\u003c")+";\n";
+    const r=await gh("catalog.js",{method:"PUT",body:JSON.stringify({message:"Изменения из админки",content:b64enc(body),sha:SHA})});SHA=r.content.sha;dirty=false;
+    toast("Сохранено. На сайте появится через 1–2 минуты");render()
+  }catch(e){if(e.status===409){toast("Каталог успели изменить в другой вкладке. Обнови страницу")}else if(e.status===401||e.status===403){toast("Ключ не подошёл или у него нет прав на запись")}else toast("Не сохранилось: "+e.message)}
+  finally{btn.textContent="Сохранить на сайт";btn.disabled=!dirty}}
+
+/* ---------- вход ---------- */
+function renderLogin(msg){$("#app").innerHTML=`<div class="login card"><h2>Вход в админку Лайтсов</h2>
+  <p class="hint">Админка сохраняет изменения прямо в твой репозиторий на GitHub. Для этого ей нужен ключ доступа. Он хранится только в этом браузере.</p>
+  <ol><li>Открой <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">страницу нового ключа на GitHub</a>.</li>
+  <li><b>Token name</b>: «админка лайтсы». <b>Expiration</b>: можно поставить 1 год.</li>
+  <li><b>Repository access</b>: «Only select repositories» и выбери <b>${esc(REPO.r)}</b>.</li>
+  <li><b>Permissions</b> → Repository permissions → <b>Contents</b>: «Read and write».</li>
+  <li>Внизу <b>Generate token</b>, скопируй ключ и вставь сюда.</li></ol>
+  <label class="f">Ключ</label><input type="password" id="tk" placeholder="github_pat_…" autocomplete="off">
+  ${msg?`<p class="hint" style="color:var(--red)">${esc(msg)}</p>`:""}
+  <div class="row" style="margin-top:12px"><button class="main" id="go">Войти</button></div>
+  <p class="hint">Ключ никому не пересылай и не вставляй в чаты. Если потеряешь телефон или ноутбук, просто удали ключ на той же странице GitHub.</p></div>`;
+  $("#go").onclick=async()=>{TOKEN=$("#tk").value.trim();if(!TOKEN)return;try{await loadCat();try{localStorage.setItem("laitsyGhToken",TOKEN)}catch(e){}render()}catch(e){renderLogin(e.status===404?"Ключ не видит репозиторий "+REPO.r+" или в нём нет catalog.js":"Ключ не подошёл: "+e.message)}}}
+
+/* ---------- каркас ---------- */
+const TABS=[["prices","Цены"],["palette","Палитра"],["shapes","Формы"],["pats","Рисунки"],["colls","Коллекции"]];
+function render(){$("#app").innerHTML=`<header><h1>лайтсы · админка</h1><span class="st" id="saveSt">${dirty?"Есть несохранённые изменения":"Всё сохранено"}</span>
+  <a class="btn" href="./" target="_blank" rel="noopener">Открыть сайт</a><button class="main" id="saveBtn"${dirty?"":" disabled"}>Сохранить на сайт</button></header>
+  <nav>${TABS.map(t=>`<button data-tab="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join("")}<button class="sm" id="logout" style="margin-left:auto">Выйти</button></nav><main id="main"></main>`;
+  $("#saveBtn").onclick=save;$("#logout").onclick=()=>{if(dirty&&!confirm("Есть несохранённые изменения. Всё равно выйти?"))return;try{localStorage.removeItem("laitsyGhToken")}catch(e){}TOKEN="";renderLogin()};
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+  ({prices:rPrices,palette:rPalette,shapes:rShapes,pats:rPats,colls:rColls})[tab]()}
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+
+/* ---------- цены ---------- */
+function rPrices(){const p=CAT.prices;const f=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" step="1000" data-p="${k}" value="${esc(p[k]??"")}"></div>`;
+  $("#main").innerHTML=`<div class="card"><h2>Цены, сум</h2><p class="hint">Базовая цена зависит от количества секций. Остальное добавляется сверху.</p>
+  <div class="grid2">${f("p1","1 секция")}${f("p2","2 секции")}${f("p3","3 секции")}${f("p4","4 секции")}${f("ears","Ушки или корона, доплата")}${f("pat","Рисунок, доплата")}${f("top","Фигурка на рычажок, доплата за каждый")}${f("face","Лицо, доплата")}</div></div>
+  <div class="card"><h2>Скидки за количество</h2><p class="hint">Например, от 3 штук скидка 10%.</p><div id="disc"></div><button class="sm" id="addDisc" style="margin-top:8px">+ Добавить скидку</button></div>`;
+  document.querySelectorAll("[data-p]").forEach(i=>i.oninput=()=>{p[i.dataset.p]=Math.max(0,Math.round(+i.value||0));mark()});
+  const rd=()=>{p.disc=p.disc||[];$("#disc").innerHTML=p.disc.map((d,j)=>`<div class="row" style="margin:6px 0">от <input type="number" min="1" style="width:90px" data-dn="${j}" value="${esc(d[0])}"> шт. скидка <input type="number" min="0" max="90" style="width:90px" data-dp="${j}" value="${esc(d[1])}"> % <button class="sm" data-dx="${j}">Убрать</button></div>`).join("")||`<p class="hint">Скидок нет</p>`;
+    document.querySelectorAll("[data-dn]").forEach(i=>i.oninput=()=>{p.disc[+i.dataset.dn][0]=Math.max(1,+i.value||1);mark()});
+    document.querySelectorAll("[data-dp]").forEach(i=>i.oninput=()=>{p.disc[+i.dataset.dp][1]=Math.min(90,Math.max(0,+i.value||0));mark()});
+    document.querySelectorAll("[data-dx]").forEach(b=>b.onclick=()=>{p.disc.splice(+b.dataset.dx,1);mark();rd()})};rd();
+  $("#addDisc").onclick=()=>{p.disc=p.disc||[];p.disc.push([5,10]);mark();rd()}}
+
+/* ---------- палитра ---------- */
+function rPalette(){const P=CAT.palette;
+  $("#main").innerHTML=`<div class="card"><h2>Палитра</h2><p class="hint">Порядок здесь такой же, как в конструкторе. Удалять цвета нельзя, потому что они могут быть в старых заказах, поэтому лишние просто выключай.</p><div id="pl"></div>
+  <button class="yel" id="addCol" style="margin-top:10px">+ Добавить цвет</button></div>`;
+  const rl=()=>{$("#pl").innerHTML=P.map((c,j)=>`<div class="item${c.hidden?" off":""}"><input type="color" data-ch="${j}" value="${esc(c.hex)}"><div class="grow"><input type="text" data-cn="${j}" value="${esc(c.name)}" maxlength="40"></div>
+    <label class="tog"><input type="checkbox" data-cv="${j}"${c.hidden?"":" checked"}> на сайте</label><button class="sm" data-up="${j}" ${j?"":"disabled"} aria-label="Выше">↑</button><button class="sm" data-dn="${j}" ${j<P.length-1?"":"disabled"} aria-label="Ниже">↓</button></div>`).join("");
+    document.querySelectorAll("[data-ch]").forEach(i=>i.oninput=()=>{P[+i.dataset.ch].hex=i.value.toLowerCase();mark()});
+    document.querySelectorAll("[data-cn]").forEach(i=>i.oninput=()=>{P[+i.dataset.cn].name=i.value;mark()});
+    document.querySelectorAll("[data-cv]").forEach(i=>i.onchange=()=>{P[+i.dataset.cv].hidden=!i.checked;mark();rl()});
+    document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const j=+b.dataset.up;[P[j-1],P[j]]=[P[j],P[j-1]];mark();rl()});
+    document.querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>{const j=+b.dataset.dn;[P[j+1],P[j]]=[P[j],P[j+1]];mark();rl()})};rl();
+  $("#addCol").onclick=()=>{const i=Math.max(-1,...P.map(c=>+c.i))+1;P.push({i,name:"Новый цвет",hex:"#e4472b"});mark();rl();const l=document.querySelectorAll("[data-cn]");l[l.length-1].focus();l[l.length-1].select()}}
+
+/* ---------- формы ---------- */
+function shapeSvg(o){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of o){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const w=x1-x0,h=y1-y0,m=Math.max(w,h)*.08;
+  return `<svg viewBox="${x0-m} ${-y1-m} ${w+2*m} ${h+2*m}"><path d="M${o.map(q=>q[0].toFixed(1)+" "+(-q[1]).toFixed(1)).join("L")}Z" fill="#E4472B" stroke="#1F1A17" stroke-width="${Math.max(w,h)/90}"/><rect x="-6.5" y="-9" width="13" height="18" rx="3" fill="#FFFBF4" stroke="#1F1A17" stroke-width="${Math.max(w,h)/150}"/></svg>`}
+let svgDraft=null;
+function rShapes(){const B=CAT.builtin.shapes||[],H=new Set(CAT.hideShapes);
+  $("#main").innerHTML=`<div class="card"><h2>Новая форма из SVG</h2><p class="hint">Нарисуй силуэт в Illustrator или Figma одной залитой фигурой и экспортируй в SVG. Если в файле несколько фигур, возьмётся самая большая. Отверстие под выключатель сайт ставит сам по центру, маленькие формы сам увеличит.</p>
+   <div class="drop" id="dz">Нажми, чтобы выбрать SVG</div><input type="file" id="fi" accept=".svg,image/svg+xml" hidden>
+   <div id="sp"></div></div>
+   <div class="card"><h2>Мои формы</h2><div id="my"></div></div>
+   <div class="card"><h2>Встроенные формы</h2><p class="hint">Сними галочку, чтобы форма пропала из конструктора. Старые заказы с ней всё равно откроются.</p>${B.map(s=>`<div class="item${H.has(s[0])?" off":""}"><div class="grow">${esc(s[1])}</div><label class="tog"><input type="checkbox" data-bs="${esc(s[0])}"${H.has(s[0])?"":" checked"}> на сайте</label></div>`).join("")}</div>`;
+  $("#dz").onclick=()=>$("#fi").click();
+  $("#fi").onchange=async()=>{const f=$("#fi").files[0];if(!f)return;try{svgDraft={pts:await svgToPts(await f.text()),name:f.name.replace(/\.svg$/i,"")};drawDraft()}catch(e){toast(e.message)}$("#fi").value=""};
+  const drawDraft=()=>{if(!svgDraft){$("#sp").innerHTML="";return}
+    $("#sp").innerHTML=`<div class="prev"><div class="thumb" style="width:160px;height:160px">${shapeSvg(fit(svgDraft.pts,140))}</div><div class="grow" style="flex:1;min-width:200px">
+      <label class="f">Название</label><input type="text" id="sn" maxlength="40" value="${esc(svgDraft.name)}">
+      <label class="f">Размер по большей стороне, мм</label><input type="number" id="ss" min="80" max="220" value="140">
+      <label class="tog" style="margin-top:10px"><input type="checkbox" id="sf"> отразить зеркально</label>
+      <div class="row" style="margin-top:12px"><button class="main" id="sAdd">Добавить форму</button><button id="sCan">Отмена</button></div></div></div>
+      <p class="hint">Красным показана форма, белым прорезь под рычажок в натуральную величину.</p>`;
+    $("#sf").onchange=()=>{svgDraft.pts=svgDraft.pts.map(q=>[-q[0],q[1]]).reverse();drawDraft()};
+    $("#sCan").onclick=()=>{svgDraft=null;drawDraft()};
+    $("#sAdd").onclick=()=>{const n=Math.max(0,...CAT.shapes.map(x=>+x.id.slice(1)||0))+1;const size=Math.min(220,Math.max(80,+$("#ss").value||140));
+      CAT.shapes.push({id:"c"+n,t:$("#sn").value.trim()||"Форма",b:0,o:fit(svgDraft.pts,size).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)])});svgDraft=null;mark();rShapes();toast("Форма добавлена. Не забудь сохранить")}};drawDraft();
+  $("#my").innerHTML=CAT.shapes.length?CAT.shapes.map((s,j)=>`<div class="item${H.has(s.id)?" off":""}"><div class="thumb">${shapeSvg(s.o)}</div><div class="grow"><input type="text" data-sn="${j}" value="${esc(s.t)}" maxlength="40"></div><label class="tog"><input type="checkbox" data-bs="${esc(s.id)}"${H.has(s.id)?"":" checked"}> на сайте</label></div>`).join(""):`<p class="hint">Пока нет. Загрузи первую форму выше.</p>`;
+  document.querySelectorAll("[data-sn]").forEach(i=>i.oninput=()=>{CAT.shapes[+i.dataset.sn].t=i.value;mark()});
+  document.querySelectorAll("[data-bs]").forEach(i=>i.onchange=()=>{const id=i.dataset.bs;CAT.hideShapes=CAT.hideShapes.filter(x=>x!==id);if(!i.checked)CAT.hideShapes.push(id);mark();rShapes()})}
+function fit(pts,size){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const k=size/Math.max(x1-x0,y1-y0),cx=(x0+x1)/2,cy=(y0+y1)/2;return pts.map(([x,y])=>[(x-cx)*k,(y-cy)*k])}
+async function svgToPts(txt){const doc=new DOMParser().parseFromString(txt,"image/svg+xml");const root=doc.documentElement;if(!root||root.nodeName.toLowerCase()!=="svg")throw new Error("Это не SVG-файл");
+  root.querySelectorAll("script,foreignObject,image,text,style").forEach(n=>n.remove());
+  const host=document.createElement("div");host.style.cssText="position:absolute;left:-9999px;top:0;width:600px;height:600px;visibility:hidden";const svg=document.importNode(root,true);svg.setAttribute("width","600");svg.setAttribute("height","600");host.appendChild(svg);document.body.appendChild(host);
+  try{const els=[...svg.querySelectorAll("path,polygon,polyline,circle,ellipse,rect")];if(!els.length)throw new Error("В SVG нет фигур");
+    const light=e=>{const f=getComputedStyle(e).fill||"";if(f==="none")return true;const m=f.match(/\d+(\.\d+)?/g);return!!(m&&m.length>=3&&+m[0]>235&&+m[1]>235&&+m[2]>235)};
+    let best=null,ba=0;for(const pass of[0,1]){for(const e of els){if(!pass&&light(e))continue;let bb;try{bb=e.getBBox()}catch(x){continue}const a=bb.width*bb.height;if(a>ba){ba=a;best=e}}if(best)break}if(!best||!ba)throw new Error("Не нашла замкнутую фигуру");
+    const L=best.getTotalLength(),N=360,m=best.getCTM()||svg.createSVGMatrix(),pts=[];
+    for(let i=0;i<N;i++){const p=best.getPointAtLength(L*i/N).matrixTransform(m);pts.push([p.x,-p.y])}
+    let A=0;for(let i=0;i<N;i++){const a=pts[i],b=pts[(i+1)%N];A+=a[0]*b[1]-b[0]*a[1]}if(A<0)pts.reverse();return pts}
+  finally{host.remove()}}
+
+/* ---------- рисунки ---------- */
+let patDraft=null;
+function tintTile(src,c1,c2,size){const cv=document.createElement("canvas");cv.width=cv.height=size;const x=cv.getContext("2d");x.fillStyle=c1;x.fillRect(0,0,size,size);const t=document.createElement("canvas");t.width=t.height=size/2;const tx=t.getContext("2d");tx.drawImage(src,0,0,size/2,size/2);tx.globalCompositeOperation="source-in";tx.fillStyle=c2;tx.fillRect(0,0,size,size);for(const dx of[0,size/2])for(const dy of[0,size/2])x.drawImage(t,dx,dy);return cv}
+function toMask(img,inv,thr){const S=512,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d");const k=Math.max(S/img.width,S/img.height);x.drawImage(img,(S-img.width*k)/2,(S-img.height*k)/2,img.width*k,img.height*k);
+  const d=x.getImageData(0,0,S,S),a=d.data;let alpha=false;for(let i=3;i<a.length;i+=4)if(a[i]<250){alpha=true;break}
+  for(let i=0;i<a.length;i+=4){let v;if(alpha&&!inv)v=a[i+3];else{const l=.299*a[i]+.587*a[i+1]+.114*a[i+2];v=inv?l:255-l;v=Math.max(0,Math.min(255,(v-thr)*255/(255-thr)));if(alpha)v=v*a[i+3]/255}a[i]=a[i+1]=a[i+2]=0;a[i+3]=v}
+  x.putImageData(d,0,0);return cv}
+function rPats(){const B=CAT.builtin.pats||[],H=new Set(CAT.hidePats);const GR=[["simple","Простые"],["animal","Звериные"],["drop","Дропы"]];
+  $("#main").innerHTML=`<div class="card"><h2>Новый рисунок</h2><p class="hint">Загрузи плитку: квадратную картинку, которая стыкуется сама с собой по краям. Рисунок должен быть тёмным на светлом фоне или на прозрачном. На сайте он перекрасится в цвет, который выберет покупатель.</p>
+   <div class="drop" id="dz">Нажми, чтобы выбрать PNG, JPG или SVG</div><input type="file" id="fi" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><div id="pp"></div></div>
+   <div class="card"><h2>Мои рисунки</h2><div id="my"></div></div>
+   <div class="card"><h2>Встроенные рисунки</h2><p class="hint">Сними галочку, чтобы рисунок пропал из конструктора.</p>${B.map(s=>`<div class="item${H.has(s[0])?" off":""}"><div class="grow">${esc(s[1])} <span class="hint">· ${esc((GR.find(g=>g[0]===s[2])||["",""])[1])}</span></div><label class="tog"><input type="checkbox" data-bp="${esc(s[0])}"${H.has(s[0])?"":" checked"}> на сайте</label></div>`).join("")}</div>`;
+  $("#dz").onclick=()=>$("#fi").click();
+  $("#fi").onchange=()=>{const f=$("#fi").files[0];if(!f)return;const im=new Image();im.onload=()=>{patDraft={img:im,name:f.name.replace(/\.[a-z]+$/i,""),inv:false,thr:40};drawP()};im.onerror=()=>toast("Не получилось открыть картинку");im.src=URL.createObjectURL(f);$("#fi").value=""};
+  const drawP=()=>{if(!patDraft){$("#pp").innerHTML="";return}const m=toMask(patDraft.img,patDraft.inv,patDraft.thr);patDraft.mask=m;
+    $("#pp").innerHTML=`<div class="prev"><div id="pv"></div><div style="flex:1;min-width:220px"><label class="f">Название</label><input type="text" id="pn" maxlength="40" value="${esc(patDraft.name)}">
+      <label class="f">Группа</label><select id="pg">${GR.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join("")}</select>
+      <label class="f">Чувствительность</label><input type="range" id="pt" min="0" max="200" value="${patDraft.thr}" style="width:100%">
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="pi"${patDraft.inv?" checked":""}> рисунок светлый на тёмном</label>
+      <div class="row" style="margin-top:12px"><button class="main" id="pAdd">Добавить рисунок</button><button id="pCan">Отмена</button></div></div></div><p class="hint">Так рисунок будет выглядеть в двух сочетаниях цветов, плитка повторена 2 × 2.</p>`;
+    const pv=$("#pv");pv.append(tintTile(m,"#f2b5cb","#c8303a",160),tintTile(m,"#f7f5f0","#151515",160));pv.style.cssText="display:flex;gap:8px";
+    $("#pt").onchange=()=>{patDraft.thr=+$("#pt").value;drawP()};$("#pi").onchange=()=>{patDraft.inv=$("#pi").checked;drawP()};
+    $("#pCan").onclick=()=>{patDraft=null;drawP()};
+    $("#pAdd").onclick=()=>{const n=Math.max(0,...CAT.patterns.map(x=>+x.id.slice(1)||0))+1,id="x"+n;pending[id]=m.toDataURL("image/png");CAT.patterns.push({id,name:$("#pn").value.trim()||"Рисунок",group:$("#pg").value,img:""});patDraft=null;mark();rPats();toast("Рисунок добавлен. Не забудь сохранить")}};drawP();
+  $("#my").innerHTML=CAT.patterns.length?CAT.patterns.map((s,j)=>`<div class="item${H.has(s.id)?" off":""}"><div class="thumb" data-pth="${j}"></div><div class="grow"><input type="text" data-pn="${j}" value="${esc(s.name)}" maxlength="40"><select data-pgr="${j}" style="margin-top:6px">${GR.map(g=>`<option value="${g[0]}"${s.group===g[0]?" selected":""}>${g[1]}</option>`).join("")}</select></div><label class="tog"><input type="checkbox" data-bp="${esc(s.id)}"${H.has(s.id)?"":" checked"}> на сайте</label></div>`).join(""):`<p class="hint">Пока нет.</p>`;
+  document.querySelectorAll("[data-pth]").forEach(el=>{const s=CAT.patterns[+el.dataset.pth];const im=new Image();im.onload=()=>el.appendChild(tintTile(im,"#f7f5f0","#1F1A17",128));im.src=pending[s.id]||("./"+s.img+"?v="+Date.now())});
+  document.querySelectorAll("[data-pn]").forEach(i=>i.oninput=()=>{CAT.patterns[+i.dataset.pn].name=i.value;mark()});
+  document.querySelectorAll("[data-pgr]").forEach(i=>i.onchange=()=>{CAT.patterns[+i.dataset.pgr].group=i.value;mark()});
+  document.querySelectorAll("[data-bp]").forEach(i=>i.onchange=()=>{const id=i.dataset.bp;CAT.hidePats=CAT.hidePats.filter(x=>x!==id);if(!i.checked)CAT.hidePats.push(id);mark();rPats()})}
+
+/* ---------- коллекции ---------- */
+const CLS=[["","Светлая"],["dark","Тёмно-зелёная"],["red","Розовая"],["spring","Салатовая"],["china","Красная"],["japan","Голубая"]];
+const DD=[["lim","Звезда"],["heart","Сердце"],["flower","Цветок"]];
+const codeOf=v=>{const m=String(v||"").match(/d-[0-9a-z.\-~]+/i);return m?m[0].split("~")[0]:""};
+let openC=-1;
+function rColls(){const L=CAT.colls;
+  $("#main").innerHTML=`<div class="card"><h2>Коллекции и дропы</h2><p class="hint">Дизайн для карточки собирается в конструкторе на сайте. Там нажми «Скопировать ссылку на дизайн» и вставь ссылку сюда в поле «Дизайн».</p><div id="cl"></div>
+   <div class="row" style="margin-top:8px"><button class="yel" id="addC">+ Новая коллекция</button></div></div>`;
+  const row=(c,j)=>`<div class="coll${openC===j?" open":""}${c.hidden?" off":""}" style="${c.hidden?"opacity:.5":""}"><div class="hd"><b>${esc(c.t||"Без названия")}</b>${c.soon?`<span class="badge">скоро</span>`:""}<span class="hint" style="margin:0">${c.perm?"постоянная":"дроп"}</span>
+     <button class="sm" data-cu="${j}" ${j?"":"disabled"} aria-label="Выше">↑</button><button class="sm" data-cd="${j}" ${j<L.length-1?"":"disabled"} aria-label="Ниже">↓</button><button class="sm" data-co="${j}">${openC===j?"Свернуть":"Изменить"}</button></div>
+    <div class="body">${openC===j?`<div class="grid2"><div><label class="f">Название</label><input type="text" data-k="t" value="${esc(c.t)}" maxlength="60"></div><div><label class="f">Описание</label><input type="text" data-k="s" value="${esc(c.s)}" maxlength="140"></div>
+      <div><label class="f">Раздел</label><select data-k="perm"><option value="">Дропы (сверху)</option><option value="1"${c.perm?" selected":""}>Постоянные коллекции</option></select></div>
+      <div><label class="f">Цвет карточки</label><select data-k="cls">${CLS.map(x=>`<option value="${x[0]}"${(c.cls||"")===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select></div>
+      <div><label class="f">Текст на круглой наклейке</label><input type="text" data-k="tag" value="${esc(c.tag)}" maxlength="30" placeholder="пусто, если наклейка не нужна"></div>
+      <div><label class="f">Значок в наклейке</label><select data-k="dd">${DD.map(x=>`<option value="${x[0]}"${(c.dd||"lim")===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select></div>
+      <div><label class="f">Coming soon</label><input type="text" data-k="soon" value="${esc(c.soon)}" maxlength="30" placeholder="например «в феврале». Пусто = открыт"></div>
+      <div><label class="f">Дизайн на обложке</label><input type="text" data-k="code" value="${esc(c.code)}" placeholder="ссылка на дизайн или код d-…"></div></div>
+      <p class="hint">${c.code?`<a href="./#${esc(c.code)}" target="_blank" rel="noopener">Посмотреть этот дизайн на сайте</a>`:"Без дизайна карточка не покажется на сайте."}</p>
+      <label class="f">Сет (необязательно)</label><p class="hint" style="margin-top:0">Если добавить сюда дизайны, карточка будет открывать окно сета со скидкой.</p><div id="setL"></div><button class="sm" id="setAdd" style="margin-top:6px">+ Дизайн в сет</button>
+      <div class="row" style="margin-top:14px"><label class="tog"><input type="checkbox" data-k="hidden"${c.hidden?" checked":""}> скрыть с сайта</label><button class="sm" id="delC" style="margin-left:auto">Удалить коллекцию</button></div>`:""}</div></div>`;
+  const rl=()=>{$("#cl").innerHTML=L.map(row).join("")||`<p class="hint">Коллекций нет</p>`;
+    document.querySelectorAll("[data-co]").forEach(b=>b.onclick=()=>{const j=+b.dataset.co;openC=openC===j?-1:j;rl()});
+    document.querySelectorAll("[data-cu]").forEach(b=>b.onclick=()=>{const j=+b.dataset.cu;[L[j-1],L[j]]=[L[j],L[j-1]];if(openC===j)openC--;else if(openC===j-1)openC++;mark();rl()});
+    document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{const j=+b.dataset.cd;[L[j+1],L[j]]=[L[j],L[j+1]];if(openC===j)openC++;else if(openC===j+1)openC--;mark();rl()});
+    if(openC<0||!L[openC])return;const c=L[openC];
+    document.querySelectorAll(".coll.open [data-k]").forEach(i=>{const k=i.dataset.k;const ev=i.type==="checkbox"||i.tagName==="SELECT"?"onchange":"oninput";i[ev]=()=>{
+      if(k==="hidden")c.hidden=i.checked;else if(k==="perm")c.perm=!!i.value;else if(k==="code"){const v=codeOf(i.value);c.code=v;if(i.value&&!v){i.style.borderColor="var(--red)";return}i.style.borderColor=""}else c[k]=i.value;mark();if(i.tagName==="SELECT"||k==="hidden"||k==="soon")rl()}});
+    const rs=()=>{c.set=c.set||[];$("#setL").innerHTML=c.set.map((q,n)=>`<div class="setit"><input type="text" data-qn="${n}" value="${esc(q.name)}" placeholder="Название"><input type="text" data-qc="${n}" value="${esc(q.code)}" placeholder="ссылка на дизайн"><button class="sm" data-qx="${n}">×</button></div>`).join("");
+      document.querySelectorAll("[data-qn]").forEach(i=>i.oninput=()=>{c.set[+i.dataset.qn].name=i.value;mark()});
+      document.querySelectorAll("[data-qc]").forEach(i=>i.oninput=()=>{const v=codeOf(i.value);c.set[+i.dataset.qc].code=v;i.style.borderColor=i.value&&!v?"var(--red)":"";mark()});
+      document.querySelectorAll("[data-qx]").forEach(b=>b.onclick=()=>{c.set.splice(+b.dataset.qx,1);if(!c.set.length)delete c.set;mark();rs()})};rs();
+    $("#setAdd").onclick=()=>{c.set=c.set||[];c.set.push({name:"",code:""});mark();rs()};
+    $("#delC").onclick=()=>{if(!confirm("Удалить коллекцию «"+(c.t||"")+"»?"))return;L.splice(openC,1);openC=-1;mark();rl()}};rl();
+  $("#addC").onclick=()=>{L.unshift({t:"Новая коллекция",s:"",tag:"",soon:"",cls:"",dd:"lim",perm:false,code:""});openC=0;mark();rl()}}
+
+/* ---------- старт ---------- */
+(async()=>{if(!TOKEN)return renderLogin();$("#app").innerHTML=`<p style="padding:40px;text-align:center">Загружаю каталог…</p>`;try{await loadCat();render()}catch(e){renderLogin(e.status===401?"Ключ устарел, вставь новый":"Не получилось загрузить: "+e.message)}})();
+</script>
+</body>
+</html>
