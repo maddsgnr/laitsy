@@ -48,6 +48,9 @@ input[type=color]{width:44px;height:40px;border:var(--bd);border-radius:12px;pad
 .coll .body{display:none;margin-top:8px}
 .coll.open .body{display:block}
 .setit{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;margin-top:6px}
+@media(max-width:620px){header{gap:8px;padding:10px 12px}header h1{font-size:19px;flex:1 1 100%}header .st{order:3;flex:1 1 100%;font-size:12px}header .btn,header button{padding:8px 14px;font-size:15px}
+ main{padding:12px 10px}.card{padding:14px;border-radius:16px}.coll .hd{flex-wrap:wrap;gap:6px}.coll .hd b{flex:1 1 100%;font-size:17px}.coll .hd .hint{flex:1}.coll .hd button.sm{padding:4px 10px}
+ .item{flex-wrap:wrap}.item .grow{flex:1 1 140px}.setit{grid-template-columns:1fr auto}.setit input[data-qc]{grid-column:1/2}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:50;max-width:90vw}
 #toast.show{transform:translateX(-50%)}
 .login{max-width:520px;margin:40px auto}
@@ -113,10 +116,13 @@ addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="
 
 /* ---------- цены ---------- */
 function rPrices(){const p=CAT.prices;const f=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" step="1000" data-p="${k}" value="${esc(p[k]??"")}"></div>`;
-  $("#main").innerHTML=`<div class="card"><h2>Цены, сум</h2><p class="hint">Базовая цена зависит от количества секций. Остальное добавляется сверху.</p>
+  $("#main").innerHTML=`<div class="card"><h2>Валюта</h2><p class="hint">Цены ниже вводятся просто числами, валюта подставится рядом с ними на сайте.</p><div class="grid2"><div><label class="f">Знак или слово</label><input type="text" id="cur" maxlength="8" list="curl" value="${esc((CAT.currency&&CAT.currency.sym)||"сум")}"><datalist id="curl"><option value="сум"><option value="₽"><option value="$"><option value="€"><option value="₸"></datalist></div>
+  <div><label class="f">Где стоит</label><select id="curp"><option value="after">после цены: 150 000 сум</option><option value="before"${CAT.currency&&CAT.currency.pos==="before"?" selected":""}>перед ценой: $150</option></select></div></div></div>
+  <div class="card"><h2>Цены</h2><p class="hint">Базовая цена зависит от количества секций. Остальное добавляется сверху.</p>
   <div class="grid2">${f("p1","1 секция")}${f("p2","2 секции")}${f("p3","3 секции")}${f("p4","4 секции")}${f("ears","Ушки или корона, доплата")}${f("pat","Рисунок, доплата")}${f("top","Фигурка на рычажок, доплата за каждый")}${f("face","Лицо, доплата")}</div></div>
   <div class="card"><h2>Скидки за количество</h2><p class="hint">Например, от 3 штук скидка 10%.</p><div id="disc"></div><button class="sm" id="addDisc" style="margin-top:8px">+ Добавить скидку</button></div>`;
   document.querySelectorAll("[data-p]").forEach(i=>i.oninput=()=>{p[i.dataset.p]=Math.max(0,Math.round(+i.value||0));mark()});
+  const sc=()=>{CAT.currency={sym:$("#cur").value.trim()||"сум",pos:$("#curp").value};mark()};$("#cur").oninput=sc;$("#curp").onchange=sc;
   const rd=()=>{p.disc=p.disc||[];$("#disc").innerHTML=p.disc.map((d,j)=>`<div class="row" style="margin:6px 0">от <input type="number" min="1" style="width:90px" data-dn="${j}" value="${esc(d[0])}"> шт. скидка <input type="number" min="0" max="90" style="width:90px" data-dp="${j}" value="${esc(d[1])}"> % <button class="sm" data-dx="${j}">Убрать</button></div>`).join("")||`<p class="hint">Скидок нет</p>`;
     document.querySelectorAll("[data-dn]").forEach(i=>i.oninput=()=>{p.disc[+i.dataset.dn][0]=Math.max(1,+i.value||1);mark()});
     document.querySelectorAll("[data-dp]").forEach(i=>i.oninput=()=>{p.disc[+i.dataset.dp][1]=Math.min(90,Math.max(0,+i.value||0));mark()});

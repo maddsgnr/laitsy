@@ -771,7 +771,7 @@ html,body{overflow-x:clip;overscroll-behavior-x:none}
 <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
 <script>
 {
-const TG="", CUR="сум";
+const TG="";let CUR="сум",CURB=false;
 const CAT=window.LAITSY_CATALOG||{};
 const PRICE={1:150000,2:220000,3:260000,4:300000};let EARS_ADD=30000, PAT_ADD=25000, TOP_ADD=8000;
 const DISC=[[7,.15],[3,.10]];
@@ -828,7 +828,10 @@ if(CAT.shapeGroups&&typeof CAT.shapeGroups==="object")for(const k in CAT.shapeGr
 const shg=id=>SHG[id]||"simple";const rpShape={v:""};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Math.round(n).toLocaleString("ru-RU").replace(/[  ,]/g," ")+" "+CUR;
+if(CAT.currency&&typeof CAT.currency==="object"){const c=String(CAT.currency.sym||"").trim().slice(0,8);if(c)CUR=c;CURB=CAT.currency.pos==="before"}
+const fmtN=n=>Math.round(n).toLocaleString("ru-RU").replace(/[  ,]/g," ");
+const fmt=n=>CURB?CUR+(CUR.length>1?" ":"")+fmtN(n):fmtN(n)+" "+CUR;
+{const b=document.querySelector(".bpT");if(b){b.textContent="";const a=document.createElement("small");a.textContent="от";const c=document.createElement("small");c.textContent=CUR;if(CURB)b.append(a,c,document.createTextNode(fmtN(PRICE[1])));else b.append(a,document.createTextNode(fmtN(PRICE[1])),c)}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200)}
 function keysOf(s){const t=SEC[s][0];return t==="k1"?1:t==="k2"?2:t==="k3"?3:0}
 function nKeys(c=st){if(c.fm)return 0;let k=0;for(let i=0;i<c.n;i++)k+=keysOf(c.secs[i]);return k}
