@@ -9,16 +9,7 @@ window.LAITSY_CATALOG={
   "pat": 25000,
   "top": 8000,
   "face": 15000,
-  "disc": [
-   [
-    7,
-    15
-   ],
-   [
-    3,
-    10
-   ]
-  ]
+  "disc": []
  },
  "palette": [
   {
@@ -29,47 +20,56 @@ window.LAITSY_CATALOG={
   {
    "i": 38,
    "name": "Жемчуг",
-   "hex": "#fbf6ee"
+   "hex": "#fbf6ee",
+   "hidden": true
   },
   {
    "i": 1,
    "name": "Молоко",
-   "hex": "#f1e4dc"
+   "hex": "#f1e4dc",
+   "hidden": true
   },
   {
    "i": 3,
    "name": "Песок",
-   "hex": "#dccaa4"
+   "hex": "#dccaa4",
+   "hidden": true
   },
   {
    "i": 4,
    "name": "Латте",
-   "hex": "#d3bba8"
+   "hex": "#d3bba8",
+   "hidden": true
   },
   {
    "i": 5,
    "name": "Какао",
-   "hex": "#6e4c3a"
+   "hex": "#6e4c3a",
+   "hidden": true
   },
   {
    "i": 2,
    "name": "Персик",
-   "hex": "#efcfbe"
+   "hex": "#efcfbe",
+   "hidden": true
   },
   {
    "i": 6,
    "name": "Корица",
-   "hex": "#975a3a"
+   "hex": "#975a3a",
+   "hidden": true
   },
   {
    "i": 13,
    "name": "Шоколад",
-   "hex": "#5a2a22"
+   "hex": "#5a2a22",
+   "hidden": true
   },
   {
    "i": 18,
    "name": "Лимон",
-   "hex": "#fbe27a"
+   "hex": "#fbe27a",
+   "hidden": true
   },
   {
    "i": 19,
@@ -79,27 +79,32 @@ window.LAITSY_CATALOG={
   {
    "i": 36,
    "name": "Золото",
-   "hex": "#d9a93c"
+   "hex": "#d9a93c",
+   "hidden": true
   },
   {
    "i": 20,
    "name": "Апельсин",
-   "hex": "#f39a4a"
+   "hex": "#f39a4a",
+   "hidden": false
   },
   {
    "i": 21,
    "name": "Тыква",
-   "hex": "#e2681f"
+   "hex": "#e2681f",
+   "hidden": true
   },
   {
    "i": 22,
    "name": "Терракота",
-   "hex": "#b65a38"
+   "hex": "#b65a38",
+   "hidden": true
   },
   {
    "i": 37,
    "name": "Перламутр",
-   "hex": "#f3e6ea"
+   "hex": "#f3e6ea",
+   "hidden": true
   },
   {
    "i": 8,
@@ -109,12 +114,14 @@ window.LAITSY_CATALOG={
   {
    "i": 9,
    "name": "Роза",
-   "hex": "#e46c7c"
+   "hex": "#e46c7c",
+   "hidden": true
   },
   {
    "i": 10,
    "name": "Брусника",
-   "hex": "#b9566a"
+   "hex": "#b9566a",
+   "hidden": true
   },
   {
    "i": 11,
@@ -124,72 +131,86 @@ window.LAITSY_CATALOG={
   {
    "i": 12,
    "name": "Вишня",
-   "hex": "#8e1c26"
+   "hex": "#8e1c26",
+   "hidden": true
   },
   {
    "i": 15,
    "name": "Фуксия",
-   "hex": "#c33a8c"
+   "hex": "#c33a8c",
+   "hidden": true
   },
   {
    "i": 14,
    "name": "Ягода",
-   "hex": "#8a1350"
+   "hex": "#8a1350",
+   "hidden": true
   },
   {
    "i": 29,
    "name": "Слива",
-   "hex": "#4a2c66"
+   "hex": "#4a2c66",
+   "hidden": true
   },
   {
    "i": 27,
    "name": "Лаванда",
-   "hex": "#ad9bd8"
+   "hex": "#ad9bd8",
+   "hidden": true
   },
   {
    "i": 28,
    "name": "Ирис",
-   "hex": "#7466c4"
+   "hex": "#7466c4",
+   "hidden": true
   },
   {
    "i": 35,
    "name": "Ночь",
-   "hex": "#253658"
+   "hex": "#253658",
+   "hidden": true
   },
   {
    "i": 31,
    "name": "Голубой",
-   "hex": "#a9dbec"
+   "hex": "#a9dbec",
+   "hidden": true
   },
   {
    "i": 30,
    "name": "Небо",
-   "hex": "#9dbbe0"
+   "hex": "#9dbbe0",
+   "hidden": true
   },
   {
    "i": 33,
    "name": "Синий",
-   "hex": "#2d7fc8"
+   "hex": "#2d7fc8",
+   "hidden": true
   },
   {
    "i": 34,
    "name": "Лазурь",
-   "hex": "#28aee8"
+   "hex": "#28aee8",
+   "hidden": true
   },
   {
    "i": 32,
    "name": "Бирюза",
-   "hex": "#16a9b4"
+   "hex": "#16a9b4",
+   "hidden": true
   },
   {
    "i": 16,
    "name": "Сталь",
-   "hex": "#5f7f99"
+   "hex": "#5f7f99",
+   "hidden": true
   },
   {
    "i": 23,
    "name": "Фисташка",
-   "hex": "#cfdc9c"
+   "hex": "#cfdc9c",
+   "hidden": true
   },
   {
    "i": 24,
@@ -199,17 +220,20 @@ window.LAITSY_CATALOG={
   {
    "i": 25,
    "name": "Болото",
-   "hex": "#5f8f3a"
+   "hex": "#5f8f3a",
+   "hidden": true
   },
   {
    "i": 7,
    "name": "Туман",
-   "hex": "#a9adb0"
+   "hex": "#a9adb0",
+   "hidden": true
   },
   {
    "i": 26,
    "name": "Олива",
-   "hex": "#6f7148"
+   "hex": "#6f7148",
+   "hidden": true
   },
   {
    "i": 17,
@@ -505,7 +529,8 @@ window.LAITSY_CATALOG={
  },
  "hideShapes": [
   "u13",
-  "u21"
+  "u21",
+  "maneki"
  ],
  "hidePats": [],
  "shapes": [],
